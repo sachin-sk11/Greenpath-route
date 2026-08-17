@@ -1,0 +1,133 @@
+<!-- <!DOCTYPE html>
+<html>
+<head>
+  <title>GreenPath Bengaluru</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <style>
+    #map { height: 90vh; }
+    #info { padding: 10px; font-family: sans-serif; }
+  </style>
+</head>
+<body>
+  <div id="info">Click two points on the map: source, then destination.</div>
+  <div id="map"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script>
+    const map = L.map('map').setView([12.9716, 77.5946], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    let points = [];
+    let markers = [];
+    let routeLine = null;
+
+    map.on('click', function (e) {
+      if (points.length === 2) {
+        points = [];
+        markers.forEach(m => map.removeLayer(m));
+        markers = [];
+        if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+      }
+
+      points.push(e.latlng);
+      markers.push(L.marker(e.latlng).addTo(map));
+
+      if (points.length === 2) {
+        fetchRoute(points[0], points[1]);
+      }
+    });
+
+    async function fetchRoute(src, dst) {
+      document.getElementById('info').innerText = "Fetching route...";
+      const url = `http://localhost:8000/fastest-route?src=${src.lat},${src.lng}&dst=${dst.lat},${dst.lng}`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Backend error");
+        const data = await res.json();
+
+        if (routeLine) map.removeLayer(routeLine);
+        const coords = data.geometry.coordinates.map(c => [c[1], c[0]]);
+        routeLine = L.polyline(coords, { color: 'blue', weight: 5 }).addTo(map);
+        map.fitBounds(routeLine.getBounds());
+
+        const minutes = (data.duration_seconds / 60).toFixed(1);
+        const km = (data.distance_meters / 1000).toFixed(2);
+        document.getElementById('info').innerText =
+          `Route: ${km} km, ETA: ${minutes} min. Click again to try a new pair.`;
+      } catch (err) {
+        document.getElementById('info').innerText = "Error: " + err.message;
+      }
+    }
+  </script>
+</body>
+</html> -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GreenPath Bengaluru</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>GreenPath Bengaluru</h1>
+    <p class="subtitle">Search Bengaluru places or click two points to route. AQI stations refresh live from WAQI.</p>
+  </header>
+
+  <section id="route-search" aria-label="Route locations">
+    <div class="search-field">
+      <label for="source-search">Source</label>
+      <input id="source-search" type="search" placeholder="Search a Bengaluru place" autocomplete="off" />
+      <div id="source-suggestions" class="suggestions" role="listbox" aria-label="Source suggestions"></div>
+    </div>
+    <div class="search-field">
+      <label for="destination-search">Destination</label>
+      <input id="destination-search" type="search" placeholder="Search a Bengaluru place" autocomplete="off" />
+      <div id="destination-suggestions" class="suggestions" role="listbox" aria-label="Destination suggestions"></div>
+    </div>
+    <button id="find-route-button" type="button" disabled>Find routes</button>
+  </section>
+
+  <div id="map"></div>
+
+  <aside id="route-comparison" hidden aria-live="polite" aria-label="Route comparison">
+    <strong>Route comparison</strong>
+    <section class="route-summary route-summary-fastest">
+      <h2>Fastest</h2>
+      <div class="route-metrics">
+        <span>Distance <b id="fastest-distance">—</b></span>
+        <span>Time <b id="fastest-time">—</b></span>
+        <span>Avg AQI <b id="fastest-aqi">—</b></span>
+      </div>
+    </section>
+    <section class="route-summary route-summary-green">
+      <h2>Green route</h2>
+      <div class="route-metrics">
+        <span>Distance <b id="green-distance">—</b></span>
+        <span>Time <b id="green-time">—</b></span>
+        <span>Avg AQI <b id="green-aqi">—</b></span>
+      </div>
+    </section>
+  </aside>
+
+  <div id="legend">
+    <strong>AQI</strong>
+    <span><i style="background:green"></i>Good (0–50)</span>
+    <span><i style="background:#d4c000"></i>Moderate (51–100)</span>
+    <span><i style="background:orange"></i>Sensitive (101–150)</span>
+    <span><i style="background:red"></i>Unhealthy (151+)</span>
+    <span><i style="background:gray"></i>No data</span>
+  </div>
+
+  <div id="status"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

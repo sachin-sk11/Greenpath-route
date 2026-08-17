@@ -1,0 +1,25 @@
+# Environment / secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# SQLite
+*.db
+*.sqlite3
+
+# Cached graph data (regenerates automatically on first /green-route call)
+*.graphml
+
+# Node (if frontend tooling gets added later)
+node_modules/
+
+# OS / editor
+.DS_Store
+.vscode/
+
+# OSMnx internal cache (Nominatim/Overpass responses)
+cache/
